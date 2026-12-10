@@ -1,5 +1,5 @@
 // Shared generation and read-only production configuration loading.
-import { normalizeBackendTranslationResponse } from './routing.js?v=20261128.1';
+import { matchesModelRule, normalizeBackendTranslationResponse } from './routing.js?v=20261210.1';
 
 export function normalizeGatewayUrl(value) {
   const url = new URL(String(value).trim());
@@ -15,7 +15,7 @@ export function resolveDocRoute(model, mappings) {
   const visited=new Set();
   while (!visited.has(target.toLowerCase())) {
     visited.add(target.toLowerCase());
-    const rule=mappings.find(rule=>target.toLowerCase().startsWith(rule.prefix.toLowerCase()));
+    const rule=mappings.find(rule=>matchesModelRule(target, rule.prefix));
     if (!rule) break;
     if (!backendSelected && rule.backend) { backend=rule.backend; backendSelected=true; }
     if (!rule.target) break;

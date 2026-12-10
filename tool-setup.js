@@ -1,4 +1,4 @@
-import { normalizeGatewayUrl, getDocModels, resolveDocRoute, resolveDocBackendTranslation, buildProtocolTranslationGuidance, buildSnippets, readProductionDocs } from './tool-docs.js?v=20261128.1';
+import { normalizeGatewayUrl, getDocModels, resolveDocRoute, resolveDocBackendTranslation, buildProtocolTranslationGuidance, buildSnippets, readProductionDocs } from './tool-docs.js?v=20261210.1';
 
 const $ = id => document.getElementById(id);
 const storageKey = 'aiGatewayAdmin.v1';
@@ -139,7 +139,7 @@ function render() {
     }
     table.append(body); const scroll=node('div',null,'table-scroll'); scroll.append(table); content.append(scroll);
     if (!snapshot.models.length) paragraph(content,'The model catalog is empty. Ask your administrator to publish available models.','empty-note');
-    paragraph(content,'Each pass matches prefixes in order, ignoring case, and applies the first match. Rewritten targets are matched again until an empty target, no match, or a cycle ends the chain. The first explicit backend in the chain is used, defaulting to openrouter. Catalog entries do not create mappings. Claude aliases may resolve to OpenAI or local models.');
+    paragraph(content,'Each pass uses the first matching rule and ignores case. Plain prefixes match the start of the model name. Patterns with * match the whole name. Rewritten targets are matched again until an empty target, no match, or a cycle ends the chain. The first explicit backend in the chain is used, defaulting to openrouter. Catalog entries do not create mappings. Claude aliases may resolve to OpenAI or local models.');
     if (openaiModel) paragraph(content,`OpenAI examples use ${openaiModel}. This option may come from current mapping targets and may not appear in the public model catalog.`);
     const discovery=section('Read the public catalog',content); code(discovery,$('docs-shell').selectedOptions[0].textContent,snippets.modelList);
     paragraph(discovery,'When local model discovery is enabled, the catalog can be read directly. When disabled, the request is forwarded upstream and may require an upstream API key. This catalog does not use the Codex model metadata format.');

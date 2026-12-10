@@ -1,8 +1,8 @@
-import * as Routing from './routing.js?v=20261128.1';
-import * as ModelDiscovery from './model-discovery.js?v=20261128.1';
-import * as BackendTranslations from './backend-translations.js?v=20261128.1';
-import * as CredentialManagement from './credential-management.js?v=20261128.1';
-import { getBackendHealthRows, getHealthSummary, readApiResponse } from './health.js?v=20261128.1';
+import * as Routing from './routing.js?v=20261210.1';
+import * as ModelDiscovery from './model-discovery.js?v=20261210.1';
+import * as BackendTranslations from './backend-translations.js?v=20261210.1';
+import * as CredentialManagement from './credential-management.js?v=20261210.1';
+import { getBackendHealthRows, getHealthSummary, readApiResponse } from './health.js?v=20261210.1';
 
 /* ═══════════════════════════════════════════════════════════
    AI GATEWAY · RUNTIME MAPPING CONSOLE — app logic
@@ -409,14 +409,14 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
       const target = r.target == null ? '' : r.target;
       const backend = r.backend || 'openrouter';
       const proxy = r.proxyServers;
-      const catchall = prefix === '';
+      const catchall = Routing.isCatchAllPrefix(prefix);
 
       const tr = document.createElement('tr');
       tr.appendChild(el('td', 'col-idx cell-mono', String(i + 1)));
 
       const tdPrefix = el('td', 'cell-prefix cell-mono');
       if (catchall) {
-        tdPrefix.appendChild(el('span', 'proxy-none', '(empty)'));
+        tdPrefix.appendChild(prefix ? document.createTextNode(prefix) : el('span', 'proxy-none', '(empty)'));
         tdPrefix.appendChild(document.createTextNode(' '));
         tdPrefix.appendChild(el('span', 'badge badge-catchall', 'CATCH-ALL'));
       } else {
@@ -445,7 +445,7 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
 
       const isLast = i === rules.length - 1;
       const belowIsCatchall =
-        i + 1 < rules.length && (rules[i + 1].prefix == null ? '' : rules[i + 1].prefix) === '';
+        i + 1 < rules.length && Routing.isCatchAllPrefix(rules[i + 1].prefix);
       if (i === 0 || catchall) upBtn.disabled = true;
       if (isLast || catchall || belowIsCatchall) downBtn.disabled = true;
       reorderGroup.append(upBtn, downBtn);
@@ -614,6 +614,7 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
     const tmp = currentRules[index];
     currentRules[index] = currentRules[j];
     currentRules[j] = tmp;
+    currentRules = Routing.placeCatchAllRulesLast(currentRules);
     renderRules(currentRules);
 
     const list = currentRules.map(normalizeRule);
@@ -1268,9 +1269,9 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
       const i = currentRules.findIndex(
         (r) => (r.prefix == null ? '' : r.prefix).toLowerCase() === editingPrefix.toLowerCase()
       );
-      idxHint.textContent = 'Current position: ' + (i + 1) + ' . First-match-wins applies top to bottom, so put a more specific Prefix before a broader Prefix. Enter a number to move it; leave blank to keep its position.';
+      idxHint.textContent = 'Current position: ' + (i + 1) + '. The first matching rule wins. Enter a position or leave it blank to keep the current order. Catch-all rules stay last.';
     } else {
-      idxHint.textContent = '1-based, corresponding to the # column; first-match-wins applies top to bottom, so put a more specific Prefix before a broader Prefix. Leave blank to append to the end. An empty prefix (catch-all) is always placed last.';
+      idxHint.textContent = 'The first matching rule wins. Enter a position or leave it blank to add the rule before any catch-all rules.';
     }
 
     openModal('rule-modal');
@@ -1303,8 +1304,10 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
 
     // Editing an existing rule must use full-list PUT even without an explicit
     // index: PATCH upserts runtime rules at the end and would change its order.
-    // Empty prefix (catch-all) or an explicit index also requires full-list PUT.
-    if (editingPrefix !== null || f.prefix === '' || (wantIndex !== null && Number.isFinite(wantIndex))) {
+    // Use full-list PUT to place new rules before the catch-all rules.
+    const hasCatchAll = currentRules.some(rule => Routing.isCatchAllPrefix(rule.prefix));
+    if (editingPrefix !== null || hasCatchAll || Routing.isCatchAllPrefix(f.prefix) ||
+        (wantIndex !== null && Number.isFinite(wantIndex))) {
       await saveWithOrder(f, wantIndex, errEl);
       return;
     }
@@ -1345,9 +1348,7 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
 
       const entry = { prefix: f.prefix, target: f.target, backend: f.backend || 'openrouter', proxyServers: f.proxyServers };
       let pos;
-      if (f.prefix === '') {
-        pos = list.length; // catch-all is pinned to the end
-      } else if (wantIndex !== null) {
+      if (wantIndex !== null && Number.isFinite(wantIndex) && !Routing.isCatchAllPrefix(f.prefix)) {
         pos = Math.min(Math.max(wantIndex - 1, 0), list.length);
       } else if (originalIndex >= 0) {
         // Keep the original zero-based position after removing the entry.
@@ -1357,13 +1358,14 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
       }
       list.splice(pos, 0, entry);
 
-      await Api.replaceAll(list);
+      const ordered = Routing.placeCatchAllRulesLast(list);
+      await Api.replaceAll(ordered);
 
       let msg;
-      if (f.prefix === '') {
-        msg = 'Catch-all saved (pinned to the end)';
-      } else if (wantIndex !== null) {
-        msg = 'Saved “' + f.prefix + '” at position ' + (pos + 1);
+      if (Routing.isCatchAllPrefix(f.prefix)) {
+        msg = 'Catch-all saved';
+      } else if (wantIndex !== null && Number.isFinite(wantIndex)) {
+        msg = 'Saved “' + f.prefix + '” at position ' + (ordered.indexOf(entry) + 1);
       } else {
         msg = (editingPrefix === null ? 'Added ' : 'Updated ') + '“' + f.prefix + '”';
       }
