@@ -66,7 +66,7 @@ Rules are matched from top to bottom using first-match-wins, so order determines
 - **Move up / Move down buttons:** the `↑` / `↓` controls in each row’s action column immediately move the rule one position and submit the complete list.
 - **The `Position INDEX` field in the edit modal:** enter a 1-based position corresponding to the `#` column and save to move the rule there. Leave it blank to keep the current position or append a new rule to the end.
 
-Reordering submits the **complete effective list** through `PUT /admin/mappings`, so every current rule, including base defaults, becomes a runtime override. An empty prefix (catch-all) is always pinned to the end.
+Reordering submits the **complete effective list** through `PUT /admin/mappings`, so every current rule, including base defaults, becomes a runtime override. Rules that match every model (an empty prefix or a pattern made only of stars) stay after specific rules.
 
 ## Hardening configuration
 
@@ -87,7 +87,7 @@ Restart the gateway or container after hardening mapping, classifier, or model-d
 - **Named backends:** each mapping and classifier route has an independent `backend` field. The UI loads the current backend names from `GET /admin/backends`, merges any names already present in loaded routes, and always offers `openrouter` as the default when a mapping omits `Backend`.
 - **Classifier route:** `/admin/classifier` uses `target`, `backend`, and `proxyServer` independently; an empty `target` disables the classifier route and does not consult mapping rules.
 - **Prefixes containing `/`:** the request path uses `encodeURIComponent`, so no manual escaping is required.
-- **Empty prefix (catch-all):** because `PATCH` cannot address it, the frontend uses a complete `PUT`; the page always places the catch-all rule at the end (the backend uses first-match-wins).
+- **Mapping patterns:** use `gpt-5.*-luna` to match the complete model name, or `gpt-` to match a prefix. A bare `*` and an empty prefix match every model. When these rules are present, the editor uses a complete `PUT` to keep them after specific rules.
 - **Base vs. runtime:** `GET /admin/mappings` returns a merged view without identifying the source. If a rule remains after deletion, it came from the `appsettings.json` default and has been restored; the page displays a notice.
 - **Reordering / entering an index uses a complete `PUT`:** this writes the current complete list, including base rules, as runtime overrides. Later changes to a same-named base rule in `appsettings.json` will be hidden by the runtime override; use **Harden Configuration + Reset All Overrides** to reconcile them.
 - **`PUT` replaces rather than merges:** it is used for reordering, **Reset All Overrides**, and empty-prefix operations. A normal single-rule edit still uses `PATCH`.

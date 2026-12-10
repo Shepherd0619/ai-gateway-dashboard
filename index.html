@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Gateway · Runtime Mappings</title>
-  <link rel="stylesheet" href="styles.css?v=20261128.1" />
+  <link rel="stylesheet" href="styles.css?v=20261210.1" />
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -253,10 +253,10 @@
       </div>
       <form id="rule-form" novalidate>
         <div class="form-field">
-          <label class="field-label" for="f-prefix">PREFIX <span class="req">*</span></label>
+          <label class="field-label" for="f-prefix">PREFIX / PATTERN</label>
           <input id="f-prefix" name="prefix" type="text" autocomplete="off" spellcheck="false"
-                 placeholder="claude-haiku" />
-          <p class="field-hint">Model name prefix, case-insensitive; leave blank to match everything (catch-all, must be last).</p>
+                 placeholder="gpt-5.*-luna" />
+          <p class="field-hint">Matches the start of the model name. With <code>*</code>, the whole name must match. Matching ignores case. Use <code>*</code> alone or leave blank to match every model.</p>
         </div>
         <div class="form-field">
           <label class="field-label" for="f-target">TARGET</label>
@@ -287,7 +287,7 @@
           <label class="field-label" for="f-index">Position INDEX</label>
           <input id="f-index" name="index" type="number" min="1" step="1" autocomplete="off"
                  inputmode="numeric" placeholder="Leave blank = keep position / append to end" />
-          <p class="field-hint" id="f-index-hint">1-based, corresponding to the # column; enter a number to move the rule there when saved. First-match-wins applies top to bottom: put a more specific Prefix before a broader Prefix. An empty prefix (catch-all) is always placed last.</p>
+          <p class="field-hint" id="f-index-hint">The first matching rule wins. Put specific rules first. Catch-all rules stay last.</p>
         </div>
         <div class="form-error" id="rule-form-error" hidden></div>
         <div class="modal-actions">
@@ -526,6 +526,6 @@
   <!-- ══════════════ TOASTS ══════════════ -->
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=20261128.1"></script>
+  <script type="module" src="app.js?v=20261210.1"></script>
 </body>
 </html>

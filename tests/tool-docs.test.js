@@ -25,6 +25,18 @@ test('models and route explanations follow live first-match rules, including no 
   assert.equal(resolveDocRoute('CLAUDE-sonnet', mappings).target, 'openai/new-model');
 });
 
+test('route preview matches whole model names with glob rules in gateway order', () => {
+  const mappings = [
+    { prefix: 'gpt-5.*-luna', target: 'replacement', backend: 'other' },
+    { prefix: 'gpt-', target: '', backend: 'gpt' },
+    { prefix: '*', target: '', backend: 'fallback' },
+  ];
+  assert.deepEqual(resolveDocRoute('GPT-5.10-LUNA', mappings), { target: 'replacement', backend: 'other' });
+  assert.deepEqual(resolveDocRoute('gpt-5.10-luna-preview', mappings), { target: 'gpt-5.10-luna-preview', backend: 'gpt' });
+  assert.deepEqual(resolveDocRoute('gpt-5x10-luna', mappings), { target: 'gpt-5x10-luna', backend: 'gpt' });
+  assert.deepEqual(resolveDocRoute('other', mappings), { target: 'other', backend: 'fallback' });
+});
+
 test('public shared aliases remain usable by either SDK without inventing a provider', () => {
   const choices=getDocModels([{id:'team-fast',displayName:'Fast alias'},{id:'claude-sonnet'}],null);
   assert.deepEqual(choices.claude.map(model=>model.id),['team-fast','claude-sonnet']);

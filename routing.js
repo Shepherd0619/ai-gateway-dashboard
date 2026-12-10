@@ -22,6 +22,40 @@ function normalizeClassifierProxyServers(config) {
   return [legacyProxyServer];
 }
 
+function isCatchAllPrefix(prefix) {
+  return prefix == null || !/[^*]/.test(prefix);
+}
+
+function placeCatchAllRulesLast(rules) {
+  const specific = [];
+  const catchAll = [];
+  for (const rule of rules) {
+    (isCatchAllPrefix(rule.prefix) ? catchAll : specific).push(rule);
+  }
+  return specific.concat(catchAll);
+}
+
+function matchesModelRule(model, prefix) {
+  const name = model.toLowerCase();
+  const segments = prefix.toLowerCase().split('*');
+  const start = segments[0];
+  if (!name.startsWith(start)) return false;
+  if (segments.length === 1) return true;
+
+  const end = segments.at(-1);
+  const suffixIndex = name.length - end.length;
+  if (suffixIndex < start.length || !name.endsWith(end)) return false;
+
+  const middle = name.slice(start.length, suffixIndex);
+  let offset = 0;
+  for (const segment of segments.slice(1, -1)) {
+    const index = middle.indexOf(segment, offset);
+    if (index < 0) return false;
+    offset = index + segment.length;
+  }
+  return true;
+}
+
 function normalizeRule(rule) {
   return {
     prefix: valueOf(rule, 'prefix', 'Prefix', ''),
@@ -337,6 +371,9 @@ function buildHardenEnvLines(rules, classifier, modelDiscovery, backendTranslati
 }
 
 export {
+  isCatchAllPrefix,
+  placeCatchAllRulesLast,
+  matchesModelRule,
   normalizeRule,
   normalizeClassifier,
   buildMappingPatch,

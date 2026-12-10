@@ -2,6 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as routing from '../routing.js';
 
+test('keeps catch-all rules after specific rules without changing order within either group', () => {
+  const rules = ['*', 'gpt-5.*-luna', '', 'openai/', '**'].map(prefix => ({ prefix }));
+  assert.deepEqual(routing.placeCatchAllRulesLast(rules).map(rule => rule.prefix), [
+    'gpt-5.*-luna', 'openai/', '*', '', '**',
+  ]);
+  assert.equal(rules[0].prefix, '*');
+});
+
 test('moves a proxy up one priority while preserving the other entries', () => {
   assert.deepEqual(routing.moveProxyServer(['us-exit', 'eu-exit', 'ap-exit'], 1, -1), [
     'eu-exit', 'us-exit', 'ap-exit',
