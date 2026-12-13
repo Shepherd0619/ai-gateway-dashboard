@@ -1,4 +1,4 @@
-import { normalizeGatewayUrl, getDocModels, resolveDocRoute, resolveDocBackendTranslation, buildProtocolTranslationGuidance, buildSnippets, readProductionDocs } from './tool-docs.js?v=20261210.1';
+import { normalizeGatewayUrl, getDocModels, resolveDocRoute, resolveDocBackendTranslation, buildProtocolTranslationGuidance, buildSnippets, readProductionDocs } from './tool-docs.js?v=20261213.1';
 
 const $ = id => document.getElementById(id);
 const storageKey = 'aiGatewayAdmin.v1';
@@ -85,6 +85,7 @@ function render() {
     link(install,'Claude Code installation guide','https://code.claude.com/docs/en/setup');
     const configure=section('2. Configure and launch',content);
     paragraph(configure,'Use an API key from your upstream account. The key is forwarded to the matched upstream. The console x-admin-key and Claude subscription login tokens cannot be used here.');
+    paragraph(configure,'For this gateway setup, ANTHROPIC_API_KEY is explicitly set to an empty string; put the upstream key in ANTHROPIC_AUTH_TOKEN. This avoids conflicts with an API key configured elsewhere. Use /status to confirm which credential Claude Code selected.');
     if (claudeModel) code(configure,$('docs-shell').selectedOptions[0].textContent,snippets.claudeShell); else missingModel(configure,'Claude');
     paragraph(configure,'These environment variables apply to the current terminal session. Check existing provider settings, such as Vertex or Bedrock, and remove conflicting values first.');
     const settings=section('3. Save non-sensitive settings (optional)',content);

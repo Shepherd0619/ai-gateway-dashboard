@@ -55,6 +55,9 @@ test('generated configs use the chosen URL and model without any admin credentia
   const settings = JSON.parse(snippets.claudeSettings);
   assert.equal(settings.env.ANTHROPIC_BASE_URL, 'https://example.test/gateway');
   assert.equal(settings.env.ANTHROPIC_MODEL, 'claude-sonnet');
+  assert.equal(settings.env.ANTHROPIC_API_KEY, '');
+  assert.match(snippets.claudeShell, /\$env:ANTHROPIC_API_KEY = ''/);
+  assert.match(snippets.claudeShell, /\$env:ANTHROPIC_AUTH_TOKEN = Read-Host 'Upstream API Key' -MaskInput/);
   assert.match(snippets.codexConfig, /base_url = "https:\/\/example.test\/gateway\/v1"/);
   assert.match(snippets.codexConfig, /wire_api = "responses"/);
   assert.match(snippets.codexConfig, /env_key = "AI_GATEWAY_API_KEY"/);
