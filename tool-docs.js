@@ -1,5 +1,5 @@
 // Shared generation and read-only production configuration loading.
-import { matchesModelRule, normalizeBackendTranslationResponse } from './routing.js?v=20261210.1';
+import { matchesModelRule, normalizeBackendTranslationResponse } from './routing.js?v=20261213.1';
 
 export function normalizeGatewayUrl(value) {
   const url = new URL(String(value).trim());
@@ -74,7 +74,7 @@ const psQuote = value => `'${String(value).replaceAll("'", "''")}'`;
 export function buildSnippets({baseUrl, claudeModel, openaiModel, openaiDisplayName = '', shell = 'powershell'}) {
   const root = normalizeGatewayUrl(baseUrl);
   const api = `${root}/v1`;
-  const env = {ANTHROPIC_BASE_URL: root, ...(claudeModel ? {ANTHROPIC_MODEL: claudeModel} : {})};
+  const env = {ANTHROPIC_API_KEY: '', ANTHROPIC_BASE_URL: root, ...(claudeModel ? {ANTHROPIC_MODEL: claudeModel} : {})};
   const powershell = shell === 'powershell';
   const opencodeConfig = openaiModel ? JSON.stringify({
     $schema:'https://opencode.ai/config.json',
