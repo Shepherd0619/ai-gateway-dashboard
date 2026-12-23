@@ -408,6 +408,33 @@ test('exports only approved backend translation fields in Harden JSON', () => {
   assert.equal(JSON.stringify(output).includes('never-export-this'), false);
 });
 
+test('exports editable legacy and protocol-specific backend endpoints in Harden JSON', () => {
+  const output = routing.buildHardenConfig([], null, undefined, {
+    aliyun: {
+      name: 'aliyun',
+      translateAnthropicToOpenAI: true,
+      openAIProtocol: 'ChatCompletions',
+      reasoningFormat: 'OpenAI',
+    },
+  }, {
+    aliyun: {
+      baseUrl: '',
+      openAIBaseUrl: 'https://dashscope.example/compatible-mode',
+      anthropicBaseUrl: 'https://dashscope.example/apps/anthropic',
+      apiKey: 'never-export-this',
+    },
+  });
+
+  assert.deepEqual(output.Backends.aliyun, {
+    TranslateAnthropicToOpenAI: true,
+    OpenAIProtocol: 'ChatCompletions',
+    ReasoningFormat: 'OpenAI',
+    OpenAI: { BaseUrl: 'https://dashscope.example/compatible-mode' },
+    Anthropic: { BaseUrl: 'https://dashscope.example/apps/anthropic' },
+  });
+  assert.equal(JSON.stringify(output).includes('never-export-this'), false);
+});
+
 test('exports only approved backend translation fields in Compose env', () => {
   const backendTranslations = {
     openrouter: {
@@ -432,6 +459,35 @@ test('exports only approved backend translation fields in Compose env', () => {
   assert.equal(output.join('\n').includes('BaseUrl'), false);
   assert.equal(output.join('\n').includes('https://private.example/v1'), false);
   assert.equal(output.join('\n').includes('never-export-this'), false);
+});
+
+test('exports backend root and nested endpoint variables in Compose env', () => {
+  const output = routing.buildHardenEnvLines([], null, undefined, {
+    aliyun: {
+      name: 'aliyun',
+      translateAnthropicToOpenAI: true,
+      openAIProtocol: 'ChatCompletions',
+      reasoningFormat: 'OpenAI',
+    },
+  }, {
+    aliyun: {
+      baseUrl: 'https://legacy.example/api',
+      openAIBaseUrl: 'https://dashscope.example/compatible-mode',
+      anthropicBaseUrl: 'https://dashscope.example/apps/anthropic',
+    },
+  });
+
+  assert.deepEqual(output.slice(-6), [
+    '      - Backends__aliyun__TranslateAnthropicToOpenAI=true',
+    '      - Backends__aliyun__OpenAIProtocol=ChatCompletions',
+    '      - Backends__aliyun__ReasoningFormat=OpenAI',
+    '      - Backends__aliyun__BaseUrl=https://legacy.example/api',
+    '      - Backends__aliyun__OpenAI__BaseUrl=https://dashscope.example/compatible-mode',
+    '      - Backends__aliyun__Anthropic__BaseUrl=https://dashscope.example/apps/anthropic',
+  ]);
+  assert.throws(() => routing.buildHardenEnvLines([], null, undefined, {}, {
+    'aliyun-with-dash': { openAIBaseUrl: 'https://dashscope.example/compatible-mode' },
+  }), /Compose.*environment.*key/i);
 });
 
 test('omitting backend translations keeps previous Harden export shapes unchanged', () => {

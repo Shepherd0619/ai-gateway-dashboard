@@ -65,6 +65,22 @@ test('maps every backend connectivity result for display', () => {
   ]);
 });
 
+test('keeps protocol-specific backend health keys as separate rows', () => {
+  const health = {
+    status: 'unhealthy',
+    backends: {
+      'aliyun:OpenAI': { status: 'healthy', upstream: 'https://openai.example', latency_ms: 12, error: null },
+      'aliyun:Anthropic': { status: 'unhealthy', upstream: 'https://anthropic.example', latency_ms: null, error: 'Unavailable' },
+      legacy: { status: 'healthy', upstream: 'https://legacy.example', latency_ms: 8, error: null },
+    },
+  };
+
+  assert.deepEqual(getBackendHealthRows(health).map(({ name }) => name), [
+    'aliyun:OpenAI', 'aliyun:Anthropic', 'legacy',
+  ]);
+  assert.deepEqual(getHealthSummary(health), { state: 'bad', text: 'PARTIAL · 2/3 REACHABLE' });
+});
+
 test('summarizes fully reachable, partially reachable, and unreachable backends', () => {
   assert.deepEqual(getHealthSummary({ status: 'healthy', backends: { openrouter: { status: 'healthy' } } }), {
     state: 'ok', text: 'ALL REACHABLE · 1/1',

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Gateway · Runtime Mappings</title>
-  <link rel="stylesheet" href="styles.css?v=20261213.1" />
+  <link rel="stylesheet" href="styles.css?v=20261223.1" />
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -444,11 +444,26 @@
         <button class="modal-close" data-close="harden-modal" aria-label="Close">×</button>
       </div>
       <div class="harden-body">
-        <p class="harden-hint" id="harden-hint-json">Merge the exported translation fields into the corresponding existing <code>Backends</code> entries in <code>appsettings.json</code>; preserve each <code>BaseUrl</code> and all unrelated values. This snippet includes the selected gateway’s effective routing, classifier, model discovery, and backend translation settings. Empty mapping proxy lists use a backward-compatible value so they remain explicitly direct when loaded. Dashboard edits take effect immediately and persist as runtime overrides. Redeploy the updated base configuration, then reset the backend translation runtime overrides so the new base values take effect.</p>
-        <p class="harden-hint" id="harden-hint-env" hidden>Add the variables to the service’s existing <code>environment:</code> section and preserve unrelated values. Numbered proxy array variables merge with lower-priority configuration by index; remove prior proxy list entries from the base config and existing environment before applying changed lists. Use JSON export for reliable whole-list replacement and explicit direct mapping lists. The snippet also includes routing, classifier, and model discovery settings. Dashboard edits take effect immediately and persist as runtime overrides. Redeploy the service, then reset the backend translation runtime overrides so the new base values take effect.</p>
+        <p class="harden-hint" id="harden-hint-json">Merge the exported fields into the matching existing configuration. The backend section includes effective endpoint URLs read from <code>/health</code> and the current translation settings; keep each backend’s <code>ApiKey</code> and unrelated settings. Empty mapping proxy lists use a backward-compatible value so they remain explicitly direct when loaded. Translation edits take effect immediately as runtime overrides. Endpoint edits change this deployment export only. Redeploy the updated base configuration, then reset backend translation overrides to use the new base values.</p>
+        <p class="harden-hint" id="harden-hint-env" hidden>Add the variables to the service’s existing <code>environment:</code> section and preserve unrelated values and provider keys. The endpoint values are read from <code>/health</code>; edits change this deployment export only. Numbered proxy array variables merge with lower-priority configuration by index; remove prior proxy list entries from the base config and existing environment before applying changed lists. Use JSON export for reliable whole-list replacement and explicit direct mapping lists. Translation edits take effect immediately as runtime overrides. Redeploy the service, then reset backend translation overrides to use the new base values.</p>
         <div class="seg" role="tablist" aria-label="Configuration format">
           <button type="button" class="seg-btn active" id="harden-fmt-json" aria-pressed="true">appsettings.json</button>
           <button type="button" class="seg-btn" id="harden-fmt-env" aria-pressed="false">docker-compose env</button>
+        </div>
+        <div class="harden-endpoints-editor">
+          <div class="credentials-section-head">
+            <div>
+              <h4>Backend endpoints</h4>
+              <p>Values are read from upstream health checks. Edit the deployment values included in this export.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="rules-table harden-endpoint-table" aria-label="Backend endpoint deployment settings">
+              <thead><tr><th>BACKEND</th><th>LEGACY BASE URL</th><th>OPENAI BASE URL</th><th>ANTHROPIC BASE URL</th></tr></thead>
+              <tbody id="harden-backend-endpoints-body"></tbody>
+            </table>
+          </div>
+          <p class="empty-sub" id="harden-backend-endpoints-empty" hidden>No backend endpoint data is available.</p>
         </div>
         <div class="form-error harden-error" id="harden-error" role="alert" hidden></div>
         <textarea id="harden-output" class="harden-output" readonly spellcheck="false" aria-label="Exported configuration snippet"></textarea>
@@ -526,6 +541,6 @@
   <!-- ══════════════ TOASTS ══════════════ -->
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=20261213.1"></script>
+  <script type="module" src="app.js?v=20261223.1"></script>
 </body>
 </html>

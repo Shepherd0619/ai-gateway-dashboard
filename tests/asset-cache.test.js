@@ -43,4 +43,5 @@ test('static entrypoints, stylesheets, and transitive modules share a cache vers
   }
 
   for (const file of ['app.js', 'tool-docs.js', 'tool-setup.js']) await visitModule(file);
+  assert.ok(visited.has('backend-endpoints.js'), 'the app entrypoint must cache-version its backend endpoint module');
 });

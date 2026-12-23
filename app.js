@@ -1,8 +1,9 @@
-import * as Routing from './routing.js?v=20261213.1';
-import * as ModelDiscovery from './model-discovery.js?v=20261213.1';
-import * as BackendTranslations from './backend-translations.js?v=20261213.1';
-import * as CredentialManagement from './credential-management.js?v=20261213.1';
-import { getBackendHealthRows, getHealthSummary, readApiResponse } from './health.js?v=20261213.1';
+import * as Routing from './routing.js?v=20261223.1';
+import * as ModelDiscovery from './model-discovery.js?v=20261223.1';
+import * as BackendTranslations from './backend-translations.js?v=20261223.1';
+import * as BackendEndpoints from './backend-endpoints.js?v=20261223.1';
+import * as CredentialManagement from './credential-management.js?v=20261223.1';
+import { getBackendHealthRows, getHealthSummary, readApiResponse } from './health.js?v=20261223.1';
 
 /* ═══════════════════════════════════════════════════════════
    AI GATEWAY · RUNTIME MAPPING CONSOLE — app logic
@@ -1108,6 +1109,7 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
     if (hardenGatewayId && hardenGatewayId !== state.activeGatewayId) {
       hardenModelDiscovery = null;
       hardenBackendTranslations = null;
+      hardenBackendEndpoints = null;
       hardenGatewayId = null;
       const hardenModal = document.getElementById('harden-modal');
       if (!hardenModal.hidden) {
@@ -1502,14 +1504,48 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
   /* ── harden / export ──────────────────────────────────── */
   let hardenModelDiscovery = null;
   let hardenBackendTranslations = null;
+  let hardenBackendEndpoints = null;
   let hardenGatewayId = null;
 
-  function buildHardenSnippet(modelDiscovery, backendTranslations) {
-    return JSON.stringify(Routing.buildHardenConfig(currentRules, classifierConfig, modelDiscovery, backendTranslations), null, 2);
+  function buildHardenSnippet(modelDiscovery, backendTranslations, backendEndpoints) {
+    const endpointMap = BackendEndpoints.buildBackendEndpointMap(backendEndpoints);
+    return JSON.stringify(Routing.buildHardenConfig(currentRules, classifierConfig, modelDiscovery, backendTranslations, endpointMap), null, 2);
   }
 
-  function buildHardenEnvSnippet(modelDiscovery, backendTranslations) {
-    return ['environment:', ...Routing.buildHardenEnvLines(currentRules, classifierConfig, modelDiscovery, backendTranslations)].join('\n');
+  function buildHardenEnvSnippet(modelDiscovery, backendTranslations, backendEndpoints) {
+    const endpointMap = BackendEndpoints.buildBackendEndpointMap(backendEndpoints);
+    return ['environment:', ...Routing.buildHardenEnvLines(currentRules, classifierConfig, modelDiscovery, backendTranslations, endpointMap)].join('\n');
+  }
+
+  function renderHardenBackendEndpoints() {
+    const body = document.getElementById('harden-backend-endpoints-body');
+    body.replaceChildren();
+    Object.keys(hardenBackendEndpoints || {}).forEach((name) => {
+      const settings = hardenBackendEndpoints[name];
+      const row = document.createElement('tr');
+      row.setAttribute('data-harden-endpoint-row', name);
+      row.appendChild(el('td', 'cell-mono', name));
+      [
+        ['baseUrl', 'Legacy BaseUrl'],
+        ['openAIBaseUrl', 'OpenAI BaseUrl'],
+        ['anthropicBaseUrl', 'Anthropic BaseUrl'],
+      ].forEach(([field, label]) => {
+        const cell = document.createElement('td');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.className = 'backend-endpoint-input';
+        input.value = settings[field] || '';
+        input.placeholder = 'Not configured';
+        input.setAttribute('aria-label', label + ' for ' + name);
+        input.setAttribute('data-harden-endpoint-field', field);
+        cell.appendChild(input);
+        row.appendChild(cell);
+      });
+      body.appendChild(row);
+    });
+    document.getElementById('harden-backend-endpoints-empty').hidden = Object.keys(hardenBackendEndpoints || {}).length > 0;
   }
 
   function renderHarden() {
@@ -1520,12 +1556,12 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
       if (!hardenBackendTranslations || hardenGatewayId !== state.activeGatewayId) {
         throw new Error('Effective backend translation settings are unavailable for the selected gateway. Reopen Harden Configuration to reload them.');
       }
-      return buildHardenSnippet(hardenModelDiscovery, hardenBackendTranslations);
+      return buildHardenSnippet(hardenModelDiscovery, hardenBackendTranslations, hardenBackendEndpoints);
     }, () => {
       if (!hardenBackendTranslations || hardenGatewayId !== state.activeGatewayId) {
         throw new Error('Effective backend translation settings are unavailable for the selected gateway. Reopen Harden Configuration to reload them.');
       }
-      return buildHardenEnvSnippet(hardenModelDiscovery, hardenBackendTranslations);
+      return buildHardenEnvSnippet(hardenModelDiscovery, hardenBackendTranslations, hardenBackendEndpoints);
     });
     output.value = result.value;
     error.textContent = result.error || '';
@@ -1565,13 +1601,14 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
     }
 
     try {
-      const [modelResponse, backendResponse, translationsResponse] = await Promise.all([
+      const [modelResponse, backendResponse, translationsResponse, healthResponse] = await Promise.all([
         Api.getModelDiscovery(),
         Api.listBackends(),
         Api.getBackendTranslations().catch((err) => {
           if (err && typeof err === 'object') err.backendTranslationEndpoint = true;
           throw err;
         }),
+        Api.health(),
       ]);
       if (gatewayId !== state.activeGatewayId) {
         toast('The selected gateway changed. Reopen Harden Configuration to export its current settings.', 'warn');
@@ -1583,10 +1620,13 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
       const backendNames = normalizeConfiguredBackendNames(backendResponse.data);
       const backendTranslations = Routing.normalizeBackendTranslationResponse(translationsResponse.data);
       BackendTranslations.validateBackendTranslationNames(backendNames, backendTranslations);
+      const backendEndpoints = BackendEndpoints.normalizeBackendEndpointSettings(backendNames, healthResponse.data);
 
       hardenModelDiscovery = ModelDiscovery.normalizeModelDiscovery(modelResponse.data);
       hardenBackendTranslations = backendTranslations;
+      hardenBackendEndpoints = backendEndpoints;
       hardenGatewayId = gatewayId;
+      renderHardenBackendEndpoints();
       renderHarden();
       openModal('harden-modal');
     } catch (err) {
@@ -2016,6 +2056,20 @@ import { getBackendHealthRows, getHealthSummary, readApiResponse } from './healt
     });
     document.getElementById('harden-fmt-env').addEventListener('click', () => {
       hardenFormat = 'env';
+      renderHarden();
+    });
+    document.getElementById('harden-backend-endpoints-body').addEventListener('input', (event) => {
+      const input = event.target.closest('[data-harden-endpoint-field]');
+      if (!input || !hardenBackendEndpoints || hardenGatewayId !== state.activeGatewayId) return;
+      const row = input.closest('[data-harden-endpoint-row]');
+      if (!row) return;
+      const name = row.getAttribute('data-harden-endpoint-row');
+      const field = input.getAttribute('data-harden-endpoint-field');
+      const value = input.value;
+      const update = { ...hardenBackendEndpoints[name], [field]: value };
+      Object.defineProperty(hardenBackendEndpoints, name, {
+        value: update, enumerable: true, configurable: true, writable: true,
+      });
       renderHarden();
     });
 

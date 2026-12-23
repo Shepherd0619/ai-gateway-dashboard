@@ -192,12 +192,48 @@ function validateComposeBackendName(name) {
   var envKeyPrefix = 'Backends__' + name + '__';
   var envKeyPattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
   if (name.indexOf('__') !== -1 || !envKeyPattern.test(envKeyPrefix + 'TranslateAnthropicToOpenAI') ||
-      !envKeyPattern.test(envKeyPrefix + 'OpenAIProtocol') || !envKeyPattern.test(envKeyPrefix + 'ReasoningFormat')) {
+      !envKeyPattern.test(envKeyPrefix + 'OpenAIProtocol') || !envKeyPattern.test(envKeyPrefix + 'ReasoningFormat') ||
+      !envKeyPattern.test(envKeyPrefix + 'OpenAI__BaseUrl') || !envKeyPattern.test(envKeyPrefix + 'Anthropic__BaseUrl') ||
+      !envKeyPattern.test('Backends__' + name + '__BaseUrl')) {
     throw new Error('Backend name cannot safely map to a Compose environment key (Backends__{name}__...).');
   }
 }
 
-function buildHardenConfig(rules, classifier, modelDiscovery, backendTranslations) {
+function normalizeBackendEndpointSettingsForExport(endpointSettings) {
+  if (endpointSettings == null) return [];
+  if (typeof endpointSettings !== 'object' || Array.isArray(endpointSettings)) {
+    throw new Error('Backend endpoint settings for export must be an object keyed by backend name.');
+  }
+  return Object.keys(endpointSettings).map(function (name) {
+    var settings = endpointSettings[name] || {};
+    return {
+      name: name,
+      baseUrl: typeof settings.baseUrl === 'string' ? settings.baseUrl.trim() : '',
+      openAIBaseUrl: typeof settings.openAIBaseUrl === 'string' ? settings.openAIBaseUrl.trim() : '',
+      anthropicBaseUrl: typeof settings.anthropicBaseUrl === 'string' ? settings.anthropicBaseUrl.trim() : '',
+    };
+  });
+}
+
+function ensureBackendExportEntry(backends, name) {
+  if (!Object.prototype.hasOwnProperty.call(backends, name)) {
+    Object.defineProperty(backends, name, {
+      value: {}, enumerable: true, configurable: true, writable: true,
+    });
+  }
+  return backends[name];
+}
+
+function addBackendEndpointsToConfig(backends, endpoints) {
+  endpoints.forEach(function (backend) {
+    var entry = ensureBackendExportEntry(backends, backend.name);
+    if (backend.baseUrl) entry.BaseUrl = backend.baseUrl;
+    if (backend.openAIBaseUrl) entry.OpenAI = { BaseUrl: backend.openAIBaseUrl };
+    if (backend.anthropicBaseUrl) entry.Anthropic = { BaseUrl: backend.anthropicBaseUrl };
+  });
+}
+
+function buildHardenConfig(rules, classifier, modelDiscovery, backendTranslations, backendEndpointSettings) {
   var catalog = normalizeModelDiscoveryForExport(modelDiscovery);
   var config = {
     ModelMapping: {
@@ -240,7 +276,7 @@ function buildHardenConfig(rules, classifier, modelDiscovery, backendTranslation
       }),
     };
   }
-  if (backendTranslations !== undefined) {
+  if (backendTranslations !== undefined || backendEndpointSettings !== undefined) {
     config.Backends = {};
     normalizeBackendTranslationsForExport(backendTranslations).forEach(function (backend) {
       Object.defineProperty(config.Backends, backend.name, {
@@ -254,6 +290,7 @@ function buildHardenConfig(rules, classifier, modelDiscovery, backendTranslation
         writable: true,
       });
     });
+    addBackendEndpointsToConfig(config.Backends, normalizeBackendEndpointSettingsForExport(backendEndpointSettings));
   }
   return config;
 }
@@ -319,7 +356,7 @@ function removeProxyServerAt(proxyServers, index) {
   return remaining;
 }
 
-function buildHardenEnvLines(rules, classifier, modelDiscovery, backendTranslations) {
+function buildHardenEnvLines(rules, classifier, modelDiscovery, backendTranslations, backendEndpointSettings) {
   var catalog = normalizeModelDiscoveryForExport(modelDiscovery);
   var lines = [];
   (rules || []).forEach(function (rule, index) {
@@ -367,6 +404,13 @@ function buildHardenEnvLines(rules, classifier, modelDiscovery, backendTranslati
       lines.push(prefix + 'ReasoningFormat=' + backend.reasoningFormat);
     });
   }
+  normalizeBackendEndpointSettingsForExport(backendEndpointSettings).forEach(function (backend) {
+    validateComposeBackendName(backend.name);
+    var prefix = '      - Backends__' + backend.name + '__';
+    if (backend.baseUrl) lines.push(prefix + 'BaseUrl=' + backend.baseUrl);
+    if (backend.openAIBaseUrl) lines.push(prefix + 'OpenAI__BaseUrl=' + backend.openAIBaseUrl);
+    if (backend.anthropicBaseUrl) lines.push(prefix + 'Anthropic__BaseUrl=' + backend.anthropicBaseUrl);
+  });
   return lines;
 }
 
