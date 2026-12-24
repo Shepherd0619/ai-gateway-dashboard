@@ -92,12 +92,13 @@ export async function fetchUsage(gateway, { from, to, provider, groupBy, page },
   endpoint.search = new URLSearchParams({ from, to, groupBy, page });
   if (provider) endpoint.searchParams.set('provider', provider);
 
+  const requestOptions = {
+    headers: { 'x-admin-key': gateway.apiKey },
+    signal, redirect: 'error', cache: 'no-store', credentials: 'omit',
+  };
   let response;
   try {
-    response = await fetchImpl(endpoint.href, {
-      headers: { 'x-admin-key': gateway.apiKey },
-      signal, redirect: 'error', cache: 'no-store', credentials: 'omit',
-    });
+    response = await fetchImpl(endpoint.href, requestOptions);
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new UsageError('network', 'Could not reach the usage API. Check the gateway URL and CORS settings, then retry.');
@@ -122,7 +123,47 @@ export async function fetchUsage(gateway, { from, to, provider, groupBy, page },
     throw invalid();
   }
   if (!validReport(report, groupBy)) throw invalid();
+  if (groupBy === 'key') {
+    const names = await lookupKeyNames(report.rows, endpoint, fetchImpl, requestOptions);
+    report.rows = report.rows.map(row => ({
+      ...row,
+      label: row.id === 'byok' ? 'BYOK' : names.get(keyId(row.id)) ?? 'Unknown key',
+    }));
+  }
   return report;
+}
+
+function keyId(value) {
+  return typeof value === 'string' ? value.toLowerCase() : null;
+}
+
+async function lookupKeyNames(rows, usageEndpoint, fetchImpl, options) {
+  const remaining = new Set(rows.map(row => keyId(row.id)).filter(id => id && id !== 'byok'));
+  const names = new Map();
+  const endpoint = new URL(usageEndpoint);
+  endpoint.pathname = endpoint.pathname.replace(/\/usage$/, '/gateway-keys');
+  const limit = 100;
+
+  // Key metadata is optional. Keep usage visible if the keys API is unavailable
+  // or a historical usage row references a key that no longer exists.
+  try {
+    for (let offset = 0; remaining.size > 0 && !options.signal?.aborted; offset += limit) {
+      endpoint.search = new URLSearchParams({ limit, offset });
+      const response = await fetchImpl(endpoint.href, options);
+      if (!response.ok) break;
+      const data = await response.json();
+      if (!Array.isArray(data?.keys) || data.offset !== offset || data.limit !== limit) break;
+      for (const key of data.keys) {
+        const id = keyId(key?.id);
+        if (remaining.delete(id) && typeof key.name === 'string' && key.name.trim())
+          names.set(id, key.name);
+      }
+      if (data.keys.length < limit) break;
+    }
+  } catch {
+    // Preserve any names already found.
+  }
+  return names;
 }
 
 export function createUsageLoader({ fetchUsage: request = fetchUsage, onState }) {

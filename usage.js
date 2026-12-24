@@ -1,4 +1,4 @@
-import { createUsageLoader, GATEWAY_STORAGE_KEY, readActiveGateway, resolveUsageRange } from './usage-api.js?v=20261224.8';
+import { createUsageLoader, GATEWAY_STORAGE_KEY, readActiveGateway, resolveUsageRange } from './usage-api.js?v=20261224.10';
 
 const byId = id => document.getElementById(id);
 const period = byId('period-filter');
@@ -93,7 +93,17 @@ function renderTable(report, message) {
 
   tableBody.replaceChildren(...rows.map(row => {
     const tr = element('tr');
-    tr.append(element('td', row.label, 'usage-identity'));
+    const identity = element('td', undefined, 'usage-identity');
+    if (dimension === 'key') {
+      const name = element('span', row.label, 'usage-key-name');
+      name.title = typeof row.id === 'string' && row.id && row.id !== 'byok'
+        ? `${row.label} (${row.id})`
+        : row.label;
+      identity.append(name);
+    } else {
+      identity.textContent = row.label;
+    }
+    tr.append(identity);
     if (dimension === 'alias') {
       const targets = element('td');
       for (const target of row.targets) {

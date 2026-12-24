@@ -68,6 +68,41 @@ test('preserves token integers beyond Number.MAX_SAFE_INTEGER when the JSON pars
   assert.equal(result.summary.totalTokens, exposesSource ? 18446744073709551615n : Number(18446744073709551615n));
 });
 
+test('resolves display names across key pages without showing GUIDs', async () => {
+  const current = 'aaaaaaaa-0000-0000-0000-000000000000';
+  const deleted = 'bbbbbbbb-0000-0000-0000-000000000000';
+  const rows = [current, deleted, 'byok'].map(id => ({ ...metrics, id, label: `Key ${id}` }));
+  const offsets = [];
+  const result = await fetchUsage(gateway, { ...query, groupBy: 'key' }, { fetchImpl: async (url, options) => {
+    const endpoint = new URL(url);
+    assert.equal(endpoint.origin, 'https://gateway.example');
+    assert.equal(options.headers['x-admin-key'], gateway.apiKey);
+    assert.equal(options.redirect, 'error');
+    if (endpoint.pathname === '/prefix/admin/usage') return Response.json({ ...report, rows });
+    assert.equal(endpoint.pathname, '/prefix/admin/gateway-keys');
+    const offset = Number(endpoint.searchParams.get('offset'));
+    assert.equal(endpoint.searchParams.get('limit'), '100');
+    offsets.push(offset);
+    const keys = offset === 0
+      ? Array.from({ length: 100 }, (_, i) => ({ id: String(i), name: 'Other key' }))
+      : [{ id: current.toUpperCase(), name: 'Random Key' }];
+    return Response.json({ keys, limit: 100, offset });
+  } });
+  assert.deepEqual(offsets, [0, 100]);
+  assert.deepEqual(result.rows.map(row => row.label), ['Random Key', 'Unknown key', 'BYOK']);
+  assert.deepEqual(result.rows.map(row => row.id), [current, deleted, 'byok']);
+});
+
+test('keeps usage available when key metadata is unavailable', async () => {
+  const rows = [{ ...metrics, id: 'abc', label: 'Key abc' }];
+  const result = await fetchUsage(gateway, { ...query, groupBy: 'key' }, {
+    fetchImpl: async url => new URL(url).pathname.endsWith('/usage')
+      ? Response.json({ ...report, rows }) : new Response(null, { status: 404 }),
+  });
+  assert.equal(result.rows[0].label, 'Unknown key');
+  assert.deepEqual(result.summary, metrics);
+});
+
 test('distinguishes disabled, older gateways, authorization, network, and invalid reports', async () => {
   for (const [response, code] of [
     [Response.json({ code: 'usage_analytics_disabled' }, { status: 404 }), 'disabled'],
