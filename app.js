@@ -1,9 +1,9 @@
-import * as Routing from './routing.js?v=20261223.1';
-import * as ModelDiscovery from './model-discovery.js?v=20261223.1';
-import * as BackendTranslations from './backend-translations.js?v=20261223.1';
-import * as BackendEndpoints from './backend-endpoints.js?v=20261223.1';
-import * as CredentialManagement from './credential-management.js?v=20261223.1';
-import { getBackendHealthRows, getHealthSummary, readApiResponse } from './health.js?v=20261223.1';
+import * as Routing from './routing.js?v=20261224.8';
+import * as ModelDiscovery from './model-discovery.js?v=20261224.8';
+import * as BackendTranslations from './backend-translations.js?v=20261224.8';
+import * as BackendEndpoints from './backend-endpoints.js?v=20261224.8';
+import * as CredentialManagement from './credential-management.js?v=20261224.8';
+import { getBackendHealthRows, getHealthSummary, readApiResponse } from './health.js?v=20261224.8';
 
 /* ═══════════════════════════════════════════════════════════
    AI GATEWAY · RUNTIME MAPPING CONSOLE — app logic

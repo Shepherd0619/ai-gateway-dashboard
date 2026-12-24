@@ -9,10 +9,12 @@ The **Tool Setup** link opens `tool-setup.html`, an English setup guide for Clau
 | File | Description |
 |---|---|
 | `index.html` | Page structure |
+| `usage.html` | Request and token analytics for the active gateway |
 | `styles.css` | “Dark industrial control panel” theme |
+| `usage.css` / `usage.js` / `usage-api.js` | Usage dashboard presentation, filters, and Admin API integration |
 | `app.js` | Logic (multi-gateway management, API wrapper, CRUD) |
 
-Place the three files in the same directory and open `index.html` in a browser, or serve it through Apache.
+Keep the static files together and serve the directory through Apache or a local HTTP server. Open `index.html` for gateway administration and `usage.html` for usage analytics.
 
 ## Deployment
 
@@ -46,13 +48,19 @@ Restart the gateway after making these changes. If you open the page directly fr
 
 ### 2. Apache: serve the static files
 
-Copy the three files to Apache’s `DocumentRoot` (such as `htdocs/`). No additional modules or `.htaccess` configuration are required.
+Copy the HTML, JavaScript, and CSS files together to Apache’s `DocumentRoot` (such as `htdocs/`). No additional modules or `.htaccess` configuration are required.
 
 ### 3. Usage
 
 1. Open the page and select **Manage** in the top-right corner, then add a gateway (name / Base URL / API Key).
 2. Select the active gateway; the page automatically fetches `/health` and `/admin/mappings`.
 3. Add, edit, or delete rules. Changes take effect immediately and persist to `mappings-runtime.json` on the backend.
+
+### Usage analytics
+
+Use a gateway version that supports `GET /admin/usage` and set `UsageAnalytics__Enabled=true` on the gateway. Configure its writable SQLite database and allow the dashboard origin in CORS as described above. Save the Admin key for the selected gateway in Console, then open **Usage**. Use a dashboard origin you trust and configure the intended gateway URL. The page sends the key in the `x-admin-key` header to that URL and rejects redirects.
+
+Last 7 days and Last 30 days are rolling intervals. Enter custom boundaries in your browser’s local time. The end time is exclusive and the trend groups data by UTC day. The breakdown starts on **Aliases**, ranked by requests, and lists the upstream targets and providers for each alias. Switch to **API Keys**, **Providers**, or **Upstream Models** for other views. The Requests card shows how many requests reported tokens. A missing token count is shown as a dash in the summary or **Not reported** in the table, while a reported zero remains zero.
 
 ## Multiple gateways
 
