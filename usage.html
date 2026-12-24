@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Gateway · Usage Analytics</title>
+  <link rel="stylesheet" href="styles.css?v=20261224.8" />
+  <link rel="stylesheet" href="usage.css?v=20261224.8" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="AI Gateway Console">
+      <div class="brand-mark" aria-hidden="true"><span class="mark-dot"></span><span class="mark-dot"></span><span class="mark-dot"></span></div>
+      <div class="brand-text"><span class="brand-title">AI&nbsp;GATEWAY</span><span class="brand-sub">MODEL ROUTING &amp; CLIENT SETUP</span></div>
+    </a>
+    <div class="usage-top-meta"><a id="usage-gateway" class="usage-gateway" href="index.html">Select a gateway</a></div>
+  </header>
+  <nav class="site-nav" aria-label="Main navigation">
+    <div class="site-nav-links">
+      <a href="index.html">Console</a>
+      <a href="usage.html" aria-current="page">Usage</a>
+      <a href="tool-setup.html">Tool Setup</a>
+    </div>
+  </nav>
+
+  <main class="wrap usage-main">
+    <section class="usage-heading">
+      <div>
+        <h1>Usage Analytics</h1>
+        <p>Track requests and tokens by client alias, API key, provider, and upstream model.</p>
+      </div>
+      <div class="usage-filters">
+        <label class="usage-filter"><span class="field-label">TIME RANGE</span><select id="period-filter" aria-label="Time range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom">Custom range…</option></select></label>
+        <label class="usage-filter"><span class="field-label">PROVIDER</span><select id="provider-filter" aria-label="Provider"><option value="">All providers</option></select></label>
+        <div class="usage-custom-range" id="custom-range" hidden>
+          <label class="usage-filter"><span class="field-label">FROM · LOCAL TIME</span><input id="start-datetime" type="datetime-local" aria-label="Start date and time" /></label>
+          <label class="usage-filter"><span class="field-label">TO · LOCAL TIME (EXCLUSIVE)</span><input id="end-datetime" type="datetime-local" aria-label="End date and time" /></label>
+          <button type="button" id="apply-custom-range" class="btn btn-primary">Apply range</button>
+          <p id="custom-range-error" class="usage-range-error" role="alert" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <div class="usage-status" id="usage-status">
+      <span id="usage-status-text" role="status"></span>
+      <button type="button" id="usage-retry" class="btn" hidden>Retry</button>
+    </div>
+
+    <section class="usage-metrics" aria-label="Usage summary">
+      <article class="usage-metric"><div class="usage-metric-top"><span>Total tokens</span><span class="metric-mark mark-amber" aria-hidden="true">Σ</span></div><strong id="metric-total">—</strong><small id="metric-total-detail">Input — · Output —</small></article>
+      <article class="usage-metric"><div class="usage-metric-top"><span>Input tokens</span><span class="metric-mark mark-blue" aria-hidden="true">↓</span></div><strong id="metric-input">—</strong><small>Cached and uncached prompt tokens</small></article>
+      <article class="usage-metric"><div class="usage-metric-top"><span>Output tokens</span><span class="metric-mark mark-violet" aria-hidden="true">↑</span></div><strong id="metric-output">—</strong><small>Generated tokens</small></article>
+      <article class="usage-metric"><div class="usage-metric-top"><span>Requests</span><span class="metric-mark mark-green" aria-hidden="true">#</span></div><strong id="metric-requests">—</strong><small id="metric-coverage">—</small></article>
+    </section>
+
+    <section class="panel usage-panel usage-chart-panel" aria-labelledby="usage-chart-title">
+      <div class="panel-head usage-panel-head">
+        <div class="panel-title"><h2 id="usage-chart-title">Token usage trend</h2><span class="panel-hint" id="chart-subtitle">DAILY TOTAL · UTC</span></div>
+        <div class="usage-legend"><span class="legend-swatch" aria-hidden="true"></span>Token usage</div>
+      </div>
+      <div id="usage-chart" class="usage-chart">
+        <div id="usage-chart-plot" class="usage-chart-plot"></div>
+        <div id="usage-chart-tooltip" class="usage-chart-tooltip" role="tooltip" hidden></div>
+      </div>
+    </section>
+
+    <section class="panel usage-panel usage-breakdown-panel" aria-labelledby="breakdown-title">
+      <div class="panel-head usage-panel-head usage-breakdown-head">
+        <div class="panel-title"><h2 id="breakdown-title">Usage breakdown</h2><span class="panel-hint" id="table-count">Ranked by requests · alias is the client model name; mapped model is the upstream target</span></div>
+        <div class="usage-tabs" role="tablist" aria-label="Usage dimensions">
+          <button type="button" class="usage-tab is-active" role="tab" aria-selected="true" id="usage-tab-alias" data-dimension="alias" aria-controls="usage-rows">Aliases</button>
+          <button type="button" class="usage-tab" role="tab" aria-selected="false" id="usage-tab-key" data-dimension="key" aria-controls="usage-rows" tabindex="-1">API Keys</button>
+          <button type="button" class="usage-tab" role="tab" aria-selected="false" id="usage-tab-provider" data-dimension="provider" aria-controls="usage-rows" tabindex="-1">Providers</button>
+          <button type="button" class="usage-tab" role="tab" aria-selected="false" id="usage-tab-model" data-dimension="model" aria-controls="usage-rows" tabindex="-1">Upstream Models</button>
+        </div>
+      </div>
+      <div id="usage-rows" class="usage-table-wrap" role="tabpanel" aria-labelledby="usage-tab-alias" tabindex="0">
+        <table class="rules-table usage-table">
+          <thead id="usage-table-head"></thead>
+          <tbody id="usage-table-body"></tbody>
+        </table>
+      </div>
+      <footer class="panel-foot usage-foot" id="usage-pagination" hidden>
+        <span id="usage-page-info"></span>
+        <div class="usage-page-buttons">
+          <button type="button" class="btn" id="usage-prev">Previous</button>
+          <button type="button" class="btn" id="usage-next">Next</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+  <script type="module" src="usage.js?v=20261224.8"></script>
+</body>
+</html>

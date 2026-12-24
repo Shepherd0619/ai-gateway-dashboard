@@ -15,13 +15,14 @@ function localAssetReferences(source, pattern) {
 test('static entrypoints, stylesheets, and transitive modules share a cache version', async () => {
   const index = await read('index.html');
   const setup = await read('tool-setup.html');
+  const usage = await read('usage.html');
   const indexAssets = localAssetReferences(index, /(?:src|href)="([^\"]+\.(?:js|css)(?:\?[^\"]*)?)"/g);
   const appEntry = indexAssets.find(asset => asset.startsWith('app.js'));
   const version = appEntry && new URL(appEntry, 'http://localhost/').searchParams.get('v');
 
   assert.ok(version, 'index.html must version its app entrypoint');
 
-  for (const [file, source] of [['index.html', index], ['tool-setup.html', setup]]) {
+  for (const [file, source] of [['index.html', index], ['tool-setup.html', setup], ['usage.html', usage]]) {
     for (const asset of localAssetReferences(source, /(?:src|href)="([^\"]+\.(?:js|css)(?:\?[^\"]*)?)"/g)) {
       assert.equal(new URL(asset, 'http://localhost/').searchParams.get('v'), version, `${file}: ${asset}`);
     }
@@ -42,6 +43,7 @@ test('static entrypoints, stylesheets, and transitive modules share a cache vers
     }
   }
 
-  for (const file of ['app.js', 'tool-docs.js', 'tool-setup.js']) await visitModule(file);
+  for (const file of ['app.js', 'tool-docs.js', 'tool-setup.js', 'usage.js']) await visitModule(file);
   assert.ok(visited.has('backend-endpoints.js'), 'the app entrypoint must cache-version its backend endpoint module');
+  assert.ok(visited.has('usage-api.js'), 'the usage entrypoint must cache-version its API module');
 });
