@@ -1,4 +1,4 @@
-import { normalizeGatewayUrl, getDocModels, resolveDocRoute, resolveDocBackendTranslation, buildProtocolTranslationGuidance, buildSnippets, readProductionDocs } from './tool-docs.js?v=20261224.9';
+import { normalizeGatewayUrl, getDocModels, resolveDocRoute, resolveDocBackendTranslation, buildProtocolTranslationGuidance, buildSnippets, readProductionDocs } from './tool-docs.js?v=20261224.10';
 
 const $ = id => document.getElementById(id);
 const storageKey = 'aiGatewayAdmin.v1';
