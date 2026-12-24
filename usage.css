@@ -47,6 +47,13 @@
 .usage-table th { white-space: nowrap; }
 .usage-table td { font-variant-numeric: tabular-nums; }
 .usage-table .usage-identity { color: var(--text); font-weight: 600; }
+.usage-key-name {
+  display: block;
+  max-inline-size: min(36ch, 48vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .usage-table .usage-secondary { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; font-weight: 400; }
 .usage-table .usage-number { text-align: right; white-space: nowrap; }
 .usage-table .usage-unreported { color: var(--muted); text-align: right; white-space: nowrap; }

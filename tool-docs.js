@@ -1,5 +1,5 @@
 // Shared generation and read-only production configuration loading.
-import { matchesModelRule, normalizeBackendTranslationResponse } from './routing.js?v=20261224.8';
+import { matchesModelRule, normalizeBackendTranslationResponse } from './routing.js?v=20261224.9';
 
 export function normalizeGatewayUrl(value) {
   const url = new URL(String(value).trim());
